@@ -1,0 +1,48 @@
+name: Build IPA — Swiss Knife by @Prodam_govna
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned IPA (macos-15)
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      CODE_SIGNING_ALLOWED: "NO"
+      CODE_SIGNING_REQUIRED: "NO"
+      CODE_SIGN_IDENTITY: ""
+    steps:
+      - name: Download project archive from Yandex Disk
+        run: |
+          URL=$(curl -sG "https://cloud-api.yandex.net/v1/disk/public/resources/download" --data-urlencode "public_key=EyslGi/GSoSH4KZgZ2EEqfoxNoR67uTJp7L3DkdtYyGLIif0t/NS2oJ33OFXi9Mmq/J6bpmRyOJonT3VoXnDag==" | jq -r .href)
+          if [ -z "$URL" ] || [ "$URL" = "null" ]; then echo "No download URL"; exit 1; fi
+          curl -L --fail -o fork.zip "$URL"
+          unzip -q fork.zip -d project
+          ls -la project | head -20
+
+      - name: Build unsigned IPA
+        run: |
+          cd project
+          chmod +x build_swissknife_ipa.sh
+          ./build_swissknife_ipa.sh
+
+      - name: Package with fork name
+        run: |
+          cp -f project/SwissKnife.ipa "SwissKnife_by_Prodam_govna.ipa"
+          ls -la
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwissKnife_by_Prodam_govna-ipa
+          path: SwissKnife_by_Prodam_govna.ipa
+          if-no-files-found: error
+          retention-days: 14
