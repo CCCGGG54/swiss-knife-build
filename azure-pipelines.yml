@@ -1,0 +1,28 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'macos-15'
+
+variables:
+  YADISK_KEY: 'EyslGi/GSoSH4KZgZ2EEqfoxNoR67uTJp7L3DkdtYyGLIif0t/NS2oJ33OFXi9Mmq/J6bpmRyOJonT3VoXnDag=='
+
+steps:
+- script: |
+    set -e
+    URL=$(python3 -c "import json,urllib.request,urllib.parse; k='$(YADISK_KEY)'; print(json.loads(urllib.request.urlopen('https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key='+urllib.parse.quote(k,safe='')).read())['href'])")
+    echo "Download URL resolved"
+    curl -L --fail -o fork.zip "$URL"
+    mkdir project && cd project
+    unzip -q ../fork.zip
+    chmod +x build_swissknife_ipa.sh
+    ./build_swissknife_ipa.sh
+  displayName: 'Download, unzip, build unsigned IPA'
+
+- task: PublishPipelineArtifact@1
+  displayName: 'Publish IPA artifact'
+  inputs:
+    targetPath: '$(Build.SourcesDirectory)/project/SwissKnife.ipa'
+    artifact: 'SwissKnife_by_Prodam_govna-ipa'
