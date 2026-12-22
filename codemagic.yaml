@@ -1,0 +1,20 @@
+workflows:
+  swiss-knife-unsigned:
+    name: Swiss Knife by @Prodam_govna — unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Download archive and build unsigned IPA
+        script: |
+          set -e
+          cd $CM_BUILD_DIR
+          URL=$(python3 -c "import json,urllib.request,urllib.parse; k='EyslGi/GSoSH4KZgZ2EEqfoxNoR67uTJp7L3DkdtYyGLIif0t/NS2oJ33OFXi9Mmq/J6bpmRyOJonT3VoXnDag=='; print(json.loads(urllib.request.urlopen('https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key='+urllib.parse.quote(k,safe='')).read())['href'])")
+          curl -L --fail -o fork.zip "$URL"
+          mkdir project && cd project
+          unzip -q ../fork.zip
+          chmod +x build_swissknife_ipa.sh
+          ./build_swissknife_ipa.sh
+    artifacts:
+      - project/SwissKnife.ipa
