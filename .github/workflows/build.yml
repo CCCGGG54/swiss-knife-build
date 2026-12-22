@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     name: Build unsigned IPA (macos-15)
-    runs-on: macos-26-14       
+    runs-on: macos-26
     timeout-minutes: 60
     env:
       CODE_SIGNING_ALLOWED: "NO"
@@ -31,6 +31,11 @@ jobs:
       - name: Build unsigned IPA
         run: |
           cd project
+                    find "Swiss Knife" -name '*.swift' -print0 | while IFS= read -r -d '' f; do
+            if ! grep -q '^import Combine' "$f"; then
+              printf 'import Combine\n\n' | cat - "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            fi
+          done
           chmod +x build_swissknife_ipa.sh
           ./build_swissknife_ipa.sh
 
