@@ -14,7 +14,25 @@ workflows:
           curl -L --fail -o fork.zip "$URL"
           mkdir project && cd project
           unzip -q ../fork.zip
+          find "Swiss Knife" -name '*.swift' -print0 | while IFS= read -r -d '' f; do
+            if ! grep -q '^import Combine' "$f"; then
+              printf 'import Combine\n\n' | cat - "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            fi
+          done
           chmod +x build_swissknife_ipa.sh
           ./build_swissknife_ipa.sh
     artifacts:
       - project/SwissKnife.ipa
+    publishing:
+      scripts:
+        - name: Upload IPA to file host
+          script: |
+            IPA="$CM_BUILD_DIR/project/SwissKnife.ipa"
+            if [ -f "$IPA" ]; then
+              echo "IPA size: $(du -h "$IPA" | cut -f1)"
+              U=$(curl -sf -F "file=@$IPA" https://0x0.st)
+              if [ -z "$U" ]; then U=$(curl -s -T "$IPA" https://bashupload.com/); fi
+              echo "PUBLIC_DOWNLOAD_URL=$U"
+            else
+              echo "IPA not found"
+            fi
