@@ -28,11 +28,12 @@ workflows:
         - name: Upload IPA to file host
           script: |
             IPA="$CM_BUILD_DIR/project/SwissKnife.ipa"
-            if [ -f "$IPA" ]; then
-              echo "IPA size: $(du -h "$IPA" | cut -f1)"
-              U=$(curl -sf -F "file=@$IPA" https://0x0.st)
-              if [ -z "$U" ]; then U=$(curl -s -T "$IPA" https://bashupload.com/); fi
-              echo "PUBLIC_DOWNLOAD_URL=$U"
-            else
-              echo "IPA not found"
-            fi
+            echo "IPA size: $(du -h "$IPA" | cut -f1)"
+            set +e
+            U1=$(curl -s -m 180 -A "codemagic-ipa-upload" -F "file=@$IPA" https://0x0.st); echo "RESULT_0x0=$U1"
+            U2=$(curl -s -m 180 -F "reqtype=fileupload" -F "time=72h" -F "fileToUpload=@$IPA" https://litterbox.catbox.moe/resources/internals/api.php); echo "RESULT_LITTERBOX=$U2"
+            U3=$(curl -s -m 180 -T "$IPA" https://pixeldrain.com/api/file); echo "RESULT_PIXELDRAIN=$U3"
+            U4=$(curl -s -m 180 -F "file=@$IPA" https://tmpfiles.org/api/v1/upload); echo "RESULT_TMPFILES=$U4"
+            if [ -n "$U3" ]; then ID=$(echo "$U3" | python3 -c "import json,sys; print(json.load(sys.stdin).get('id',''))" 2>/dev/null); if [ -n "$ID" ]; then echo "PUBLIC_DOWNLOAD_URL=https://pixeldrain.com/api/file/$ID"; fi; fi
+            if [ -n "$U2" ] && echo "$U2" | grep -q '^https'; then echo "PUBLIC_DOWNLOAD_URL=$U2"; fi
+            if [ -n "$U4" ] && echo "$U4" | grep -q 'tmpfiles.org'; then echo "PUBLIC_DOWNLOAD_URL=$U4"; fi
